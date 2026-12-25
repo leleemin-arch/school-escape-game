@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나만의 플래시게임 아카이브</title>
+  <style>
+    :root {
+      --bg: #fdf2f8;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #ec4899;
+      --border: #fce7f3;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+    /* 상단 네비게이션 바 */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-links button {
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .nav-links button:hover, .nav-links button.active {
+      background: var(--border);
+      color: var(--accent);
+    }
+    .theme-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    /* 메인 컨테이너 */
+    main {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    /* 상단 시리즈 썸네일 리스트 (A-1, A-2, A-3...) */
+    .series-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .game-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      text-align: left;
+    }
+    .game-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .game-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.15);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--border);
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .game-card h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+    }
+    .game-card p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* 게임 플레이어 박스 */
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+    }
+    .player-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .player-title h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    iframe#game-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+    /* 준비중 화면 */
+    #coming-soon {
+      position: absolute;
+      inset: 0;
+      background: #111827;
+      color: #f9fafb;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+    #coming-soon h3 { margin: 0 0 8px; font-size: 22px; }
+    #coming-soon p { margin: 0; color: #9ca3af; font-size: 14px; }
+
+    /* 하단 버튼 바 (사진 속 좋아요 / 전체화면 / 공유 / 다른 게임) */
+    .action-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .action-btn.liked {
+      background: var(--border);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <a class="brand" href="#">🎮 나만의 플래시게임 아카이브</a>
+      <nav class="nav-links">
+        <button class="active" onclick="filterSeries('all', this)">전체</button>
+        <button onclick="filterSeries('escape', this)">방탈출</button>
+        <button onclick="filterSeries('horror', this)">공포</button>
+        <button onclick="filterSeries('cute', this)">아이탈출풍</button>
+      </nav>
+      <button class="theme-btn" onclick="toggleTheme()" title="다크모드 전환">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 시리즈 선택 카드 (A-1, A-2, A-3...) -->
+    <section class="series-strip" id="series-list"></section>
+
+    <!-- 게임 플레이 영역 -->
+    <section class="player-card">
+      <div class="player-title">
+        <h2 id="current-title">A-1. 잠긴 구관의 빈 방</h2>
+        <span id="current-tag" class="badge">방탈출 · 공포</span>
+      </div>
+
+      <div class="stage-wrap" id="stage-wrap">
+        <iframe id="game-frame" src="game1.html" allowfullscreen></iframe>
+        <div id="coming-soon">
+          <h3 id="soon-title">제작 중인 에피소드입니다</h3>
+          <p>곧 새로운 방탈출 시리즈로 업데이트됩니다!</p>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button class="action-btn" id="like-btn" onclick="toggleLike()">🤍 좋아요 <span id="like-count">0</span></button>
+        <button class="action-btn" onclick="goFullscreen()">⛶ 전체화면</button>
+        <button class="action-btn" onclick="shareLink()">🔗 공유</button>
+        <button class="action-btn" onclick="nextGame()">🎲 다른 게임</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 앞으로 A-4, A-5 게임을 추가할 때는 이 배열에 한 줄만 더 넣으면 됩니다!
+    const games = [
+      {
+        id: "A-1",
+        title: "잠긴 구관의 빈 방",
+        desc: "푸른 달빛 아래 방탈출 데모",
+        category: "escape horror",
+        tag: "방탈출 · 공포",
+        url: "game1.html",
+        ready: true
+      },
+      {
+        id: "A-2",
+        title: "닫힌 구관의 복도",
+        desc: "두 번째 방탈출 시리즈 (예정)",
+        category: "escape horror",
+        tag: "방탈출 · 공포",
+        url: "game2.html",
+        ready: false
+      },
+      {
+        id: "A-3",
+        title: "장난꾸러기 방 탈출",
+        desc: "아이탈출 감성의 아기자기한 탈출",
+        category: "escape cute",
+        tag: "아이탈출풍",
+        url: "game3.html",
+        ready: false
+      }
+    ];
+
+    let currentIdx = 0;
+
+    function renderCards(filter = "all") {
+      const list = document.getElementById("series-list");
+      list.innerHTML = "";
+      games.forEach((g, idx) => {
+        if (filter !== "all" && !g.category.includes(filter)) return;
+        const card = document.createElement("div");
+        card.className = "game-card" + (idx === currentIdx ? " active" : "");
+        card.onclick = () => loadGame(idx);
+        card.innerHTML = `
+          <span class="badge">${g.id}</span>
+          <h3>${g.title}</h3>
+          <p>${g.desc}</p>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function loadGame(idx) {
+      currentIdx = idx;
+      const g = games[idx];
+      document.getElementById("current-title").innerText = `${g.id}. ${g.title}`;
+      document.getElementById("current-tag").innerText = g.tag;
+
+      const frame = document.getElementById("game-frame");
+      const soon = document.getElementById("coming-soon");
+
+      if (g.ready) {
+        soon.style.display = "none";
+        frame.style.display = "block";
+        frame.src = g.url;
+      } else {
+        frame.style.display = "none";
+        soon.style.display = "flex";
+        document.getElementById("soon-title").innerText = `${g.id}. ${g.title} (제작 중)`;
+      }
+      updateLikeUI();
+      renderCards();
+    }
+
+    function filterSeries(cat, btn) {
+      document.querySelectorAll(".nav-links button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderCards(cat);
+    }
+
+    function nextGame() {
+      const next = (currentIdx + 1) % games.length;
+      loadGame(next);
+    }
+
+    function goFullscreen() {
+      const el = document.getElementById("stage-wrap");
+      if (el.requestFullscreen) el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+
+    function shareLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        alert("게임 모음집 링크가 복사되었습니다!");
+      });
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+    }
+
+    function toggleLike() {
+      const key = "like_" + games[currentIdx].id;
+      const liked = localStorage.getItem(key) === "1";
+      localStorage.setItem(key, liked ? "0" : "1");
+      updateLikeUI();
+    }
+
+    function updateLikeUI() {
+      const key = "like_" + games[currentIdx].id;
+      const liked = localStorage.getItem(key) === "1";
+      const btn = document.getElementById("like-btn");
+      btn.classList.toggle("liked", liked);
+      btn.innerHTML = `${liked ? "❤️" : "🤍"} 좋아요 <span>${liked ? 1 : 0}</span>`;
+    }
+
+    renderCards();
+    updateLikeUI();
+  </script>
+</body>
+</html>

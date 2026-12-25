@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1편. 잠긴 2-3 교실 [HELL]</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0d0b14; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      overflow: hidden;
+    }
+    body { display: flex; justify-content: center; align-items: center; }
+    #app {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      background: #1a1626; overflow: hidden;
+    }
+    #top-bar {
+      flex-shrink: 0; background: #262038; border-bottom: 3px solid #000;
+      padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 800; gap: 8px;
+    }
+    #ep-title { color: #f87171; white-space: nowrap; }
+    #noise-wrap { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    #noise-bar { width: 82px; height: 11px; background: #0d0b14; border: 2px solid #000; border-radius: 99px; overflow: hidden; }
+    #noise-fill { height: 100%; width: 5%; background: #38bdf8; transition: width 0.25s, background 0.25s; }
+
+    #stage {
+      position: relative; flex: 1; width: 100%; min-height: 0;
+      background: #221d30 url('classroom1.png') center/cover no-repeat;
+      overflow: hidden;
+    }
+    .hotspot {
+      position: absolute; cursor: pointer; z-index: 5;
+      border-radius: 6px; display: flex; align-items: flex-end; justify-content: center;
+    }
+    .hotspot:hover { background: rgba(248, 113, 113, 0.16); outline: 1px dashed rgba(253, 224, 71, 0.7); }
+    .hs-tag {
+      background: rgba(0,0,0,0.88); color: #fde047; font-size: 10px; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; margin-bottom: 3px; border: 1px solid #fde047;
+      opacity: 0; transition: opacity 0.15s; pointer-events: none; white-space: nowrap;
+    }
+    .hotspot:hover .hs-tag { opacity: 1; }
+
+    #hero {
+      position: absolute; bottom: 8px; left: 10px;
+      height: 29%; max-height: 118px; width: auto;
+      pointer-events: none; z-index: 6;
+      filter: drop-shadow(0 4px 0 rgba(0,0,0,0.5));
+      transition: transform 0.15s ease;
+    }
+    #hero.bounce { animation: heroBounce 0.35s ease; }
+    #hero.shake { animation: heroShake 0.24s infinite; }
+    @keyframes heroBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    @keyframes heroShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    #dialog {
+      position: absolute; bottom: 10px; left: 110px; right: 12px; min-height: 56px;
+      background: #fffbeb; color: #1f1b2e;
+      border: 3px solid #000; border-radius: 12px;
+      padding: 8px 12px; font-size: 12.5px; font-weight: 700; line-height: 1.42;
+      display: flex; flex-direction: column; justify-content: center;
+      z-index: 12; cursor: pointer;
+    }
+    #dialog-name { font-size: 11px; color: #be123c; margin-bottom: 2px; }
+
+    /* 귀신 추격전 */
+    #chase {
+      position: absolute; inset: 0; background: rgba(153, 27, 27, 0.8);
+      display: none; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 35; text-align: center; padding: 16px;
+      animation: blink 0.3s infinite alternate;
+    }
+    @keyframes blink { from { background: rgba(127,29,29,0.65); } to { background: rgba(220,38,38,0.88); } }
+    #chase-sec { font-size: 40px; font-weight: 900; color: #fef08a; text-shadow: 3px 3px 0 #000; margin: 4px 0; }
+    #chase-hint { font-size: 13px; color: #fff; font-weight: 800; background: rgba(0,0,0,0.6); padding: 6px 12px; border-radius: 8px; margin-bottom: 8px; }
+    .hide-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .hide-btn {
+      padding: 9px 15px; background: #fde047; color: #000;
+      border: 3px solid #000; border-radius: 10px; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+
+    /* 인벤토리 */
+    #inventory {
+      flex-shrink: 0; background: #262038; border-top: 3px solid #000;
+      padding: 6px 10px; display: flex; align-items: center; gap: 6px;
+      min-height: 48px; overflow-x: auto;
+    }
+    .inv-label { font-size: 11px; color: #cbd5e1; font-weight: 900; margin-right: 4px; white-space: nowrap; }
+    .item {
+      padding: 5px 9px; background: #fffbeb; color: #000;
+      border: 2px solid #000; border-radius: 8px;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .item.active { background: #fde047; transform: translateY(-2px); box-shadow: 0 2px 0 #000; }
+
+    /* 모달 */
+    .modal {
+      position: absolute; inset: 0; background: rgba(13, 11, 20, 0.96);
+      display: none; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 16px; z-index: 40; overflow-y: auto;
+    }
+    .modal.show { display: flex; }
+    .modal h3 { margin: 0 0 6px; color: #fde047; font-size: 17px; }
+    .modal p { margin: 0 0 8px; font-size: 12.5px; color: #e2e8f0; line-height: 1.5; max-width: 480px; }
+    .btn {
+      margin-top: 10px; padding: 8px 20px; background: #fde047; color: #000;
+      border: 3px solid #000; border-radius: 10px; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    .btn-sub { background: #cbd5e1; }
+    .code-input {
+      font-size: 22px; letter-spacing: 6px; text-align: center; width: 150px;
+      padding: 6px; border: 3px solid #000; border-radius: 8px; margin-top: 4px; font-weight: 900;
+    }
+    .paper {
+      background: #fef3c7; color: #1e1b4b; border: 2px dashed #92400e;
+      border-radius: 8px; padding: 10px 14px; font-size: 12px; font-weight: 700;
+      line-height: 1.6; max-width: 440px; text-align: left; margin: 6px 0;
+    }
+    .uv-box {
+      background: #3b0764; border: 2px dashed #e879f9; border-radius: 10px;
+      padding: 10px 14px; color: #f5d0fe; font-size: 12px; font-weight: 800;
+      margin: 6px 0; max-width: 450px; line-height: 1.6; text-align: left;
+    }
+    .switch-row { display: flex; gap: 10px; margin: 10px 0; }
+    .sw-btn {
+      width: 56px; height: 74px; border-radius: 8px; border: 3px solid #000;
+      background: #475569; color: #fff; font-weight: 900; font-size: 12px;
+      cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .sw-btn.on { background: #22c55e; color: #052e16; }
+    .clock-ctrl { display: flex; align-items: center; gap: 12px; margin: 8px 0; font-size: 24px; font-weight: 900; color: #fde047; }
+    .chalk-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+    .chalk { width: 18px; height: 42px; border-radius: 4px; border: 2px solid #000; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="top-bar">
+    <span id="ep-title">1편. 잠긴 2-3 교실 [HELL]</span>
+    <div id="noise-wrap">
+      <span>괴담 위험도</span>
+      <div id="noise-bar"><div id="noise-fill"></div></div>
+      <span id="noise-val">5%</span>
+    </div>
+  </div>
+
+  <div id="stage">
+    <!-- 상호작용 영역 (총 10곳) -->
+    <div class="hotspot" style="left:3%;  top:24%; width:14%; height:64%;" onclick="clickDoor()"><span class="hs-tag">교실 문</span></div>
+    <div class="hotspot" style="left:18%; top:39%; width:4%;  height:14%;" onclick="clickSwitch()"><span class="hs-tag">차단기</span></div>
+    <div class="hotspot" style="left:23%; top:31%; width:13%; height:48%;" onclick="clickCloset()"><span class="hs-tag">청소함/공구함</span></div>
+    <div class="hotspot" style="left:37%; top:28%; width:26%; height:26%;" onclick="clickBoard()"><span class="hs-tag">칠판</span></div>
+    <div class="hotspot" style="left:47%; top:15%; width:8%;  height:14%;" onclick="clickClock()"><span class="hs-tag">벽시계</span></div>
+    <div class="hotspot" style="left:45%; top:56%; width:20%; height:28%;" onclick="clickDesk()"><span class="hs-tag">교탁</span></div>
+    <div class="hotspot" style="left:67%; top:46%; width:6%;  height:19%;" onclick="clickFire()"><span class="hs-tag">소화기</span></div>
+    <div class="hotspot" style="left:72%; top:34%; width:17%; height:44%;" onclick="clickLocker()"><span class="hs-tag">사물함</span></div>
+    <div class="hotspot" style="left:77%; top:14%; width:20%; height:22%;" onclick="clickWindow()"><span class="hs-tag">깨진 창문</span></div>
+    <div class="hotspot" style="left:89%; top:47%; width:9%;  height:20%;" onclick="clickPlant()"><span class="hs-tag">화분</span></div>
+
+    <img id="hero" src="hero1.png" alt="주인공" onerror="this.style.display='none'" />
+
+    <div id="dialog" onclick="nextMsg()">
+      <span id="dialog-name">민재</span>
+      <span id="dialog-text">...</span>
+    </div>
+
+    <!-- 랜덤 방향 추격전 (3.5초) -->
+    <div id="chase">
+      <div style="font-size:18px; font-weight:900; color:#fff; text-shadow:2px 2px 0 #000;">👻 귀신이 들이닥친다!</div>
+      <div id="chase-sec">3.5</div>
+      <div id="chase-hint"></div>
+      <div class="hide-grid">
+        <button class="hide-btn" onclick="tryHide('closet')">청소함 뒤</button>
+        <button class="hide-btn" onclick="tryHide('desk')">교탁 아래</button>
+        <button class="hide-btn" onclick="tryHide('locker')">사물함 안</button>
+      </div>
+    </div>
+
+    <!-- 시작 모달 -->
+    <div id="start-modal" class="modal show">
+      <h1 style="margin:0; color:#f87171; font-size:23px;">1편. 잠긴 2-3 교실 [HELL]</h1>
+      <p style="margin-top:8px;">
+        친절한 힌트는 이제 없습니다. <b>직접 세고, 계산하고, 추리</b>하세요.<br/>
+        • 다단계 아이템 조합 · 스위치 퍼즐 · 시계 기믹 · 시저 암호 · 2중 잠금<br/>
+        • 위험도 100% 시 <b>3.5초</b> 안에 귀신이 오는 방향을 피해 숨어야 합니다!
+      </p>
+      <button class="btn" onclick="startGame()">지옥 난이도 도전</button>
+    </div>
+
+    <!-- 자물쇠 공용 모달 -->
+    <div id="lock-modal" class="modal">
+      <h3 id="lock-title">자물쇠</h3>
+      <p id="lock-desc"></p>
+      <input id="lock-input" class="code-input" maxlength="4" placeholder="----" />
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="submitLock()">확인</button>
+        <button class="btn btn-sub" onclick="closeModal('lock-modal')">닫기</button>
+      </div>
+    </div>
+
+    <!-- 차단기 스위치 퍼즐 -->
+    <div id="switch-modal" class="modal">
+      <h3>교실 차단기 (4연 스위치)</h3>
+      <p>특정 조합으로 켜야 전력이 복구됩니다.<br/><span style="color:#fde047; font-size:11.5px;">메모: "홀수 번호는 내리고, 짝수 중 작은 수만 올려라" — 단, 4번은 거짓말이다.</span></p>
+      <div class="switch-row">
+        <button class="sw-btn" id="sw1" onclick="toggleSw(1)">1<br/><span>OFF</span></button>
+        <button class="sw-btn" id="sw2" onclick="toggleSw(2)">2<br/><span>OFF</span></button>
+        <button class="sw-btn" id="sw3" onclick="toggleSw(3)">3<br/><span>OFF</span></button>
+        <button class="sw-btn" id="sw4" onclick="toggleSw(4)">4<br/><span>OFF</span></button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="checkSwitch()">전력 투입</button>
+        <button class="btn btn-sub" onclick="closeModal('switch-modal')">닫기</button>
+      </div>
+    </div>
+
+    <!-- 벽시계 바늘 맞추기 모달 -->
+    <div id="clock-modal" class="modal">
+      <h3>멈춘 벽시계 뒷판</h3>
+      <p>출석부/낙서에서 찾은 <b>'진짜 종례 시각'</b>으로 바늘을 맞추세요.</p>
+      <div class="clock-ctrl">
+        <button class="btn" onclick="adjClock('h', -1)">-</button>
+        <span id="clk-h">03</span> : <span id="clk-m">15</span>
+        <button class="btn" onclick="adjClock('m', 15)">+15분</button>
+        <button class="btn" onclick="adjClock('h', 1)">+</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="checkClock()">바늘 고정</button>
+        <button class="btn btn-sub" onclick="closeModal('clock-modal')">닫기</button>
+      </div>
+    </div>
+
+    <!-- 교탁 확대 모달 (분필 직접 세기) -->
+    <div id="desk-modal" class="modal">
+      <h3>교탁 위 분필통</h3>
+      <p>어질러진 분필이 보인다. 필요한 색만 직접 세어보자.</p>
+      <div class="chalk-row">
+        <div class="chalk" style="background:#f8fafc;"></div>
+        <div class="chalk" style="background:#facc15;"></div>
+        <div class="chalk" style="background:#f8fafc;"></div>
+        <div class="chalk" style="background:#ef4444;"></div>
+        <div class="chalk" style="background:#facc15;"></div>
+        <div class="chalk" style="background:#38bdf8;"></div>
+        <div class="chalk" style="background:#facc15;"></div>
+        <div class="chalk" style="background:#f8fafc;"></div>
+        <div class="chalk" style="background:#facc15;"></div>
+        <div class="chalk" style="background:#facc15;"></div>
+      </div>
+      <div class="paper">
+        [찢어진 출석부 조각]<br/>
+        • 오늘의 당직은 2학년 3반 (출석 <b>24</b>번)<br/>
+        • 진짜 종례 시각은 '3시 15분'에서 <b>2시간 30분 뒤</b>.<br/>
+        • 문 보안 코드는 <b>사물함 번호의 각 자리에 +1, -1, +1, -1</b>을 적용한 수(10이면 0).
+      </div>
+      <button class="btn" onclick="closeModal('desk-modal')">닫기</button>
+    </div>
+
+    <!-- 칠판 확대 / UV 모달 -->
+    <div id="board-modal" class="modal">
+      <h3>칠판 확대</h3>
+      <div class="paper">
+        [일반 분필 낙서]<br/>
+        0207 / 1357 / 9999 — 다 믿지 마라.
+      </div>
+      <div id="board-uv" class="uv-box" style="display:none;">
+        🟣 [UV 특수 손전등 해독 결과]<br/>
+        사물함 4자리 = <b>A B C D</b><br/>
+        • A = (노란 분필 개수) + 1<br/>
+        • B = (창문 밖 별의 개수) − (화분 잎사귀 수)<br/>
+        • C = (큰 유리조각 수 × 2) − 1<br/>
+        • D = (2학년 × 3반) − (문 뒷면 숫자 ÷ 2)<br/>
+        <span style="color:#fde047;">※ 최종 문은 [기름칠한 열쇠] 사용 후 보안 코드 입력!</span>
+      </div>
+      <button class="btn" onclick="closeModal('board-modal')">닫기</button>
+    </div>
+
+    <!-- 게임오버 -->
+    <div id="gameover-modal" class="modal">
+      <h1 style="margin:0; color:#f87171; font-size:26px;">붙잡혔다!</h1>
+      <p id="go-reason" style="color:#fecaca;">어둠 속에서 차가운 손이 어깨를 잡았다... 처음부터 다시!</p>
+      <button class="btn" onclick="location.reload()">처음부터 다시</button>
+    </div>
+
+    <!-- 클리어 -->
+    <div id="clear-modal" class="modal">
+      <h1 style="margin:0; color:#4ade80; font-size:25px;">HELL 난이도 클리어!!</h1>
+      <p style="line-height:1.6;">
+        정말 이걸 공략 없이 깼다고요? 천재 인정합니다.<br/>
+        이제 <b>2편. 그림자 복도</b>에서 계속됩니다!
+      </p>
+      <button class="btn" onclick="location.reload()">다시 도전</button>
+    </div>
+  </div>
+
+  <div id="inventory">
+    <span class="inv-label">ITEM</span>
+    <span style="font-size:12px; color:#94a3b8;">(비어 있음)</span>
+  </div>
+</div>
+
+<script>
+  const S = {
+    inv: [], sel: null, flags: {}, noise: 5,
+    chase: false, timer: null, left: 3.5, safeSpot: 'closet',
+    sw: [false, false, false, false],
+    clkH: 3, clkM: 15,
+    lockTarget: null, q: [], qi: 0
+  };
+  const HERO_FACES = { normal: 'hero1.png', scared: 'hero_scared.png', happy: 'hero_happy.png' };
+
+  function setFace(mood = 'normal') {
+    const hero = document.getElementById('hero');
+    hero.src = HERO_FACES[mood] || HERO_FACES.normal;
+    hero.classList.remove('bounce', 'shake');
+    void hero.offsetWidth;
+    if (mood === 'happy') hero.classList.add('bounce');
+    if (mood === 'scared') hero.classList.add('shake');
+  }
+
+  let actx = null;
+  function beep(f, d = 0.08, t = 'triangle') {
+    if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(0.14, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  }
+
+  function startGame() {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    closeModal('start-modal');
+    say(["좋아... 이번엔 진짜 어렵다.", "사소한 숫자 하나도 놓치지 말고 끝까지 파헤쳐 보자."], 'normal');
+  }
+  function say(lines, mood = 'normal') {
+    setFace(mood);
+    S.q = Array.isArray(lines) ? lines : [lines]; S.qi = 0;
+    document.getElementById('dialog-text').innerText = S.q[0];
+  }
+  function nextMsg() {
+    if (S.q.length <= 1) return;
+    S.qi = (S.qi + 1) % S.q.length;
+    document.getElementById('dialog-text').innerText = S.q[S.qi];
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  // 인벤토리 & 조합
+  function addItem(id, name) {
+    if (S.inv.some(i => i.id === id)) return;
+    S.inv.push({ id, name }); beep(560, 0.14); renderInv();
+  }
+  function removeItem(id) {
+    S.inv = S.inv.filter(i => i.id !== id);
+    if (S.sel === id) S.sel = null;
+    renderInv();
+  }
+  function renderInv() {
+    const el = document.getElementById('inventory');
+    el.innerHTML = '<span class="inv-label">ITEM</span>';
+    if (!S.inv.length) { el.innerHTML += '<span style="font-size:12px;color:#94a3b8;">(비어 있음)</span>'; return; }
+    S.inv.forEach(it => {
+      const b = document.createElement('button');
+      b.className = 'item' + (S.sel === it.id ? ' active' : '');
+      b.innerText = it.name;
+      b.onclick = () => pickItem(it.id);
+      el.appendChild(b);
+    });
+  }
+  function pickItem(id) {
+    beep(420, 0.05);
+    if (S.sel && S.sel !== id) {
+      const pair = [S.sel, id].sort().join('+');
+      if (pair === 'bat+light') {
+        removeItem('bat'); removeItem('light');
+        addItem('lit', '🔦 켜진 손전등');
+        say("손전등에 건전지를 끼웠다. 이제 필터가 필요해.", 'happy');
+        return;
+      }
+      if (pair === 'lit+red') {
+        removeItem('lit'); removeItem('red');
+        addItem('uv', '🟣 특수 손전등(UV)');
+        S.flags.hasUV = true;
+        say("특수 손전등 완성! 전력이 복구된 칠판에 비춰보자.", 'happy');
+        return;
+      }
+      if (pair === 'oil+rusty_key') {
+        removeItem('oil'); removeItem('rusty_key');
+        addItem('clean_key', '✨ 기름칠한 열쇠');
+        say("열쇠에 윤활유를 발랐다! 이제 문을 열 수 있어.", 'happy');
+        return;
+      }
+    }
+    S.sel = (S.sel === id) ? null : id;
+    if (id === 'memo' && S.sel === 'memo') {
+      say("낡은 메모: '노란 분필, 유리 전체, 잎 수'", 'normal');
+    }
+    renderInv();
+  }
+
+  // 위험도 & 랜덤 방향 추격전
+  function addNoise(n) {
+    S.noise = Math.min(100, S.noise + n);
+    document.getElementById('noise-fill').style.width = S.noise + '%';
+    document.getElementById('noise-fill').style.background = S.noise >= 70 ? '#ef4444' : '#38bdf8';
+    document.getElementById('noise-val').innerText = S.noise + '%';
+    if (S.noise >= 100) startChase();
+  }
+  function startChase() {
+    if (S.chase) return;
+    S.chase = true; S.left = 3.5;
+    const patterns = [
+      { msg: "문 쪽(왼쪽)에서 발소리가 들린다! 가장 먼 곳으로!", safe: 'locker' },
+      { msg: "창문 쪽(오른쪽)에서 그림자가 기어온다! 왼쪽 구석으로!", safe: 'closet' },
+      { msg: "천장 환풍구에서 내려온다! 위를 가릴 수 있는 곳으로!", safe: 'desk' }
+    ];
+    const p = patterns[Math.floor(Math.random() * patterns.length)];
+    S.safeSpot = p.safe;
+    document.getElementById('chase-hint').innerText = p.msg;
+    setFace('scared');
+    document.getElementById('chase').style.display = 'flex';
+    beep(85, 0.45, 'sawtooth');
+    S.timer = setInterval(() => {
+      S.left -= 0.1;
+      document.getElementById('chase-sec').innerText = Math.max(0, S.left).toFixed(1);
+      if (S.left <= 0) gameOver("시간 초과! 귀신에게 붙잡혔다.");
+    }, 100);
+  }
+  function tryHide(spot) {
+    clearInterval(S.timer); S.chase = false;
+    document.getElementById('chase').style.display = 'none';
+    if (spot === S.safeSpot) {
+      S.noise = 15;
+      document.getElementById('noise-fill').style.width = '15%';
+      document.getElementById('noise-val').innerText = '15%';
+      say("휴... 간발의 차로 숨어 살아남았다!", 'happy');
+    } else {
+      gameOver("귀신이 오는 방향을 잘못 판단했다! 바로 들켰다.");
+    }
+  }
+  function gameOver(reason) {
+    clearInterval(S.timer); S.chase = false;
+    document.getElementById('chase').style.display = 'none';
+    document.getElementById('go-reason').innerText = reason;
+    document.getElementById('gameover-modal').classList.add('show');
+    beep(60, 0.7, 'sawtooth');
+  }
+
+  // --- 차단기 스위치 ---
+  function clickSwitch() {
+    if (S.flags.powerOn) { say("전력은 이미 정상 복구됐다.", 'normal'); return; }
+    document.getElementById('switch-modal').classList.add('show');
+  }
+  function toggleSw(n) {
+    S.sw[n - 1] = !S.sw[n - 1];
+    const el = document.getElementById('sw' + n);
+    el.classList.toggle('on', S.sw[n - 1]);
+    el.innerHTML = `${n}<br/><span>${S.sw[n - 1] ? 'ON' : 'OFF'}</span>`;
+    beep(300 + n * 60, 0.05);
+  }
+  function checkSwitch() {
+    // 정답: 1 OFF, 2 ON, 3 OFF, 4 ON (4번은 거짓말이라 반대)
+    if (!S.sw[0] && S.sw[1] && !S.sw[2] && S.sw[3]) {
+      S.flags.powerOn = true;
+      closeModal('switch-modal');
+      say("웅— 전력이 복구됐다! 이제 UV 조명과 키패드가 작동한다.", 'happy');
+    } else {
+      closeModal('switch-modal');
+      addNoise(25);
+      say("스파크가 튀며 경고음이 울렸다! 메모를 다시 읽어보자.", 'scared');
+    }
+  }
+
+  // --- 벽시계 바늘 ---
+  function clickClock() {
+    if (S.flags.gotBat) { say("시계 뒷판은 이미 열었다.", 'normal'); return; }
+    if (S.sel !== 'driver') {
+      say("뒷판에 나사가 박혀 있어. 열려면 공구가 필요하다.", 'normal');
+      return;
+    }
+    document.getElementById('clock-modal').classList.add('show');
+  }
+  function adjClock(type, delta) {
+    if (type === 'h') S.clkH = (S.clkH + delta + 12) % 12 || 12;
+    if (type === 'm') S.clkM = (S.clkM + delta) % 60;
+    document.getElementById('clk-h').innerText = String(S.clkH).padStart(2, '0');
+    document.getElementById('clk-m').innerText = String(S.clkM).padStart(2, '0');
+    beep(480, 0.04);
+  }
+  function checkClock() {
+    // 3시 15분 + 2시간 30분 = 5시 45분
+    if (S.clkH === 5 && S.clkM === 45) {
+      closeModal('clock-modal');
+      S.flags.gotBat = true;
+      addItem('bat', '🔋 건전지');
+      say("딸깍! 시계 뒷판이 열리며 [건전지]가 떨어졌다!", 'happy');
+    } else {
+      closeModal('clock-modal');
+      addNoise(22);
+      say("아무 일도 일어나지 않았다... 출석부의 시간을 다시 계산하자.", 'scared');
+    }
+  }
+
+  // --- 기타 오브젝트 ---
+  function clickBoard() {
+    if (S.sel === 'uv' && !S.flags.powerOn) {
+      say("손전등은 비췄는데 교실 전력이 꺼져있어서 흐릿하다. 차단기부터!", 'scared');
+      return;
+    }
+    if ((S.sel === 'uv' && S.flags.powerOn) || S.flags.boardRevealed) {
+      S.flags.boardRevealed = true;
+      document.getElementById('board-uv').style.display = 'block';
+      say("UV 빛에 숨겨진 진짜 공식이 드러났다!", 'happy');
+    }
+    document.getElementById('board-modal').classList.add('show');
+  }
+  function clickWindow() {
+    say("창문 밖 하늘에 별이 무리 지어 있다: 왼쪽 4개, 오른쪽 3개. 깨진 큰 유리조각 3개, 작은 조각 4개.", 'normal');
+  }
+  function clickPlant() {
+    if (!S.flags.gotNote) {
+      S.flags.gotNote = true;
+      addItem('memo', '📄 낡은 메모');
+      say("화분 잎사귀는 시들어 가지만 [2장] 남아 있다. 밑에서 공구함 힌트를 주웠다: '노란 분필, 유리 전체, 잎 수'", 'happy');
+    } else {
+      say("시든 화분 잎사귀는 2장이다.", 'normal');
+    }
+  }
+  function clickDesk() {
+    if (!S.flags.gotLight) {
+      S.flags.gotLight = true;
+      addItem('light', '🔦 꺼진 손전등');
+      addNoise(14);
+      say("서랍에서 [꺼진 손전등]을 찾았다. 위쪽 분필통과 출석부도 확인하자.", 'happy');
+    }
+    document.getElementById('desk-modal').classList.add('show');
+  }
+  function clickCloset() {
+    if (S.flags.gotTools) { say("공구함은 이미 열었다.", 'normal'); return; }
+    S.lockTarget = 'toolbox';
+    document.getElementById('lock-title').innerText = '공구함 자물쇠 (3자리)';
+    document.getElementById('lock-desc').innerText = '노란 분필 수 / 깨진 유리 조각 전체 / 화분 잎 수';
+    document.getElementById('lock-input').maxLength = 3;
+    document.getElementById('lock-input').value = '';
+    document.getElementById('lock-modal').classList.add('show');
+  }
+  function clickFire() {
+    if (!S.flags.gotOil) {
+      S.flags.gotOil = true;
+      addItem('oil', '🛢️ 윤활유');
+      addNoise(25);
+      say("쿵— 소화기 뒤에서 [윤활유]를 찾았다. 소리가 꽤 컸다!", 'scared');
+    } else {
+      addNoise(20);
+      say("더 건드리면 위험하다!", 'scared');
+    }
+  }
+  function clickLocker() {
+    if (S.flags.lockerOpen) { say("사물함은 비어 있다.", 'normal'); return; }
+    S.lockTarget = 'locker';
+    document.getElementById('lock-title').innerText = '사물함 자물쇠 (4자리)';
+    document.getElementById('lock-desc').innerText = '칠판 UV 공식(ABCD)으로 계산한 번호';
+    document.getElementById('lock-input').maxLength = 4;
+    document.getElementById('lock-input').value = '';
+    document.getElementById('lock-modal').classList.add('show');
+  }
+  function clickDoor() {
+    if (S.flags.doorUnlocked) {
+      S.lockTarget = 'door_code';
+      document.getElementById('lock-title').innerText = '교실 문 보안 키패드 (4자리)';
+      document.getElementById('lock-desc').innerText = '출석부의 마지막 규칙을 사물함 번호에 적용하세요.';
+      document.getElementById('lock-input').maxLength = 4;
+      document.getElementById('lock-input').value = '';
+      document.getElementById('lock-modal').classList.add('show');
+      return;
+    }
+    if (S.sel === 'clean_key') {
+      if (!S.flags.powerOn) {
+        say("열쇠는 돌렸는데 도어락 전원이 꺼져있다! 차단기를 올려야 해.", 'scared');
+        return;
+      }
+      S.flags.doorUnlocked = true;
+      removeItem('clean_key');
+      beep(620, 0.2);
+      say("철컥! 자물쇠가 풀렸다. 이제 문 키패드 비밀번호만 풀면 탈출이야!", 'happy');
+    } else if (S.sel === 'rusty_key') {
+      addNoise(20);
+      say("녹이 너무 심해서 열쇠가 안 들어간다!", 'scared');
+    } else {
+      say("굳게 잠긴 문이다. 자물쇠 뒷면에 [8]이 깊게 파여 있다.", 'normal');
+    }
+  }
+
+  function submitLock() {
+    const val = document.getElementById('lock-input').value.trim();
+    closeModal('lock-modal');
+
+    if (S.lockTarget === 'toolbox') {
+      if (val === '572') {
+        S.flags.gotTools = true;
+        addItem('driver', '🪛 십자드라이버');
+        addItem('red', '🟥 붉은 셀로판지');
+        say("딸깍! 공구함에서 [십자드라이버]와 [붉은 셀로판지]를 얻었다!", 'happy');
+      } else {
+        addNoise(32); beep(110, 0.25, 'sawtooth');
+        say("틀렸다! 덜컹 소리가 크게 울려 위험도가 상승했다.", 'scared');
+      }
+    } else if (S.lockTarget === 'locker') {
+      if (val === '6552') {
+        S.flags.lockerOpen = true;
+        addItem('rusty_key', '🗝️ 녹슨 교실 열쇠');
+        say("철컥!! 사물함이 열리며 [녹슨 교실 열쇠]를 얻었다!", 'happy');
+      } else if (['0207','1357','9999'].includes(val)) {
+        addNoise(50); beep(80, 0.4, 'sawtooth');
+        say("함정 번호다!! 경보음이 교실에 울려 퍼진다!", 'scared');
+      } else {
+        addNoise(32); beep(110, 0.25, 'sawtooth');
+        say("삐빅— 오답! 계산을 다시 확인해 보자.", 'scared');
+      }
+    } else if (S.lockTarget === 'door_code') {
+      if (val === '7461') {
+        beep(784, 0.4);
+        setFace('happy');
+        document.getElementById('clear-modal').classList.add('show');
+      } else {
+        addNoise(40); beep(90, 0.3, 'sawtooth');
+        say("삐빅— 보안 코드가 틀렸다! 위험도가 크게 올랐다!", 'scared');
+      }
+    }
+  }
+</script>
+</body>
+</html>
