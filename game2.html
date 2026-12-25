@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2편. 그림자 복도</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #0a0912; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      overflow: hidden;
+    }
+    body { display: flex; justify-content: center; align-items: center; }
+    #app {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      background: #171424; overflow: hidden;
+    }
+    #top-bar {
+      flex-shrink: 0; background: #231e36; border-bottom: 3px solid #000;
+      padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 800; gap: 8px;
+    }
+    #ep-title { color: #93c5fd; white-space: nowrap; }
+    #view-badge { background: #0f172a; color: #fde047; padding: 2px 8px; border-radius: 99px; border: 1px solid #fde047; font-size: 11px; }
+    #noise-wrap { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+    #noise-bar { width: 78px; height: 11px; background: #0a0912; border: 2px solid #000; border-radius: 99px; overflow: hidden; }
+    #noise-fill { height: 100%; width: 5%; background: #38bdf8; transition: width 0.25s, background 0.25s; }
+
+    #stage {
+      position: relative; flex: 1; width: 100%; min-height: 0;
+      background-color: #1c182c; background-size: cover; background-position: center;
+      overflow: hidden; transition: background-image 0.25s ease;
+    }
+    .view-front { background-image: url('hall_front.png'); }
+    .view-back  { background-image: url('hall_back.png'); }
+
+    /* 형광등 깜빡임 효과 */
+    #flicker {
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25);
+      pointer-events: none; z-index: 3; opacity: 0;
+      animation: lampFlicker 6s infinite;
+    }
+    @keyframes lampFlicker {
+      0%, 92%, 96%, 100% { opacity: 0; }
+      93% { opacity: 0.7; }
+      94% { opacity: 0.1; }
+      95% { opacity: 0.85; }
+    }
+
+    /* 상호작용 이펙트 (먼지/거품/흔들림) */
+    #fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    .fx-pop {
+      position: absolute; font-size: 26px; font-weight: 900;
+      animation: fxFloat 0.9s ease-out forwards;
+    }
+    @keyframes fxFloat {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-48px) scale(1.3); opacity: 0; }
+    }
+    .stage-shake { animation: sShake 0.35s ease; }
+    @keyframes sShake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* 시점 전환 화살표 */
+    .turn-btn {
+      position: absolute; top: 45%; transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.82); color: #fde047;
+      border: 2px solid #fde047; border-radius: 10px;
+      padding: 10px 11px; font-size: 13px; font-weight: 900;
+      cursor: pointer; z-index: 11; transition: transform 0.12s;
+    }
+    .turn-btn:hover { transform: translateY(-50%) scale(1.06); background: #1e293b; }
+    #turn-left { left: 8px; }
+    #turn-right { right: 8px; }
+
+    /* 핫스팟 */
+    .hotspot {
+      position: absolute; cursor: pointer; z-index: 5;
+      border-radius: 8px; display: flex; align-items: flex-end; justify-content: center;
+    }
+    .hotspot:hover { background: rgba(147, 197, 253, 0.16); outline: 1px dashed rgba(253, 224, 71, 0.75); }
+    .hs-tag {
+      background: rgba(0,0,0,0.88); color: #fde047; font-size: 10px; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; margin-bottom: 3px; border: 1px solid #fde047;
+      opacity: 0; transition: opacity 0.15s; pointer-events: none; white-space: nowrap;
+    }
+    .hotspot:hover .hs-tag { opacity: 1; }
+
+    /* 주인공 */
+    #hero {
+      position: absolute; bottom: 8px; left: 10px;
+      height: 29%; max-height: 116px; width: auto;
+      pointer-events: none; z-index: 6;
+      filter: drop-shadow(0 4px 0 rgba(0,0,0,0.55));
+      transition: transform 0.15s ease;
+    }
+    #hero.bounce { animation: heroBounce 0.35s ease; }
+    #hero.shake { animation: heroShake 0.22s infinite; }
+    @keyframes heroBounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes heroShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    #dialog {
+      position: absolute; bottom: 10px; left: 108px; right: 12px; min-height: 54px;
+      background: #fffbeb; color: #1f1b2e;
+      border: 3px solid #000; border-radius: 12px;
+      padding: 8px 12px; font-size: 12.5px; font-weight: 700; line-height: 1.42;
+      display: flex; flex-direction: column; justify-content: center;
+      z-index: 12; cursor: pointer;
+    }
+    #dialog-name { font-size: 11px; color: #2563eb; margin-bottom: 2px; }
+
+    /* 추격전 (절제된 공포 연출) */
+    #chase {
+      position: absolute; inset: 0; background: rgba(10, 10, 18, 0.88);
+      display: none; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 35; text-align: center; padding: 16px;
+      border: 6px solid #7f1d1d;
+    }
+    #chase-sec { font-size: 40px; font-weight: 900; color: #fca5a5; margin: 4px 0; font-family: monospace; }
+    #chase-hint { font-size: 13px; color: #e2e8f0; font-weight: 700; margin-bottom: 12px; }
+    .hide-grid { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .hide-btn {
+      padding: 9px 16px; background: #1e293b; color: #f8fafc;
+      border: 2px solid #94a3b8; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .hide-btn:hover { border-color: #fde047; color: #fde047; }
+
+    /* 인벤토리 */
+    #inventory {
+      flex-shrink: 0; background: #231e36; border-top: 3px solid #000;
+      padding: 6px 10px; display: flex; align-items: center; gap: 6px;
+      min-height: 48px; overflow-x: auto;
+    }
+    .inv-label { font-size: 11px; color: #cbd5e1; font-weight: 900; margin-right: 4px; white-space: nowrap; }
+    .item {
+      padding: 5px 9px; background: #fffbeb; color: #000;
+      border: 2px solid #000; border-radius: 8px;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .item.active { background: #fde047; transform: translateY(-2px); box-shadow: 0 2px 0 #000; }
+
+    /* 모달 */
+    .modal {
+      position: absolute; inset: 0; background: rgba(10, 9, 18, 0.96);
+      display: none; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 16px; z-index: 40; overflow-y: auto;
+    }
+    .modal.show { display: flex; }
+    .modal h3 { margin: 0 0 6px; color: #fde047; font-size: 17px; }
+    .modal p { margin: 0 0 8px; font-size: 12.5px; color: #e2e8f0; line-height: 1.5; max-width: 480px; }
+    .btn {
+      margin-top: 10px; padding: 8px 20px; background: #fde047; color: #000;
+      border: 3px solid #000; border-radius: 10px; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+    .btn-sub { background: #cbd5e1; }
+    .paper {
+      background: #fef3c7; color: #1e1b4b; border: 2px dashed #92400e;
+      border-radius: 8px; padding: 10px 14px; font-size: 12px; font-weight: 700;
+      line-height: 1.6; max-width: 460px; text-align: left; margin: 6px 0;
+    }
+
+    /* 회로 회전 퍼즐 */
+    .circuit-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; margin: 10px 0; }
+    .c-cell {
+      width: 64px; height: 64px; background: #1e293b; border: 2px solid #64748b;
+      border-radius: 8px; font-size: 28px; color: #38bdf8;
+      display: flex; justify-content: center; align-items: center; cursor: pointer;
+      transition: transform 0.15s;
+    }
+    /* 신발장 논리 추리 그리드 */
+    .shoe-grid { display: grid; grid-template-columns: repeat(4, 62px); gap: 8px; margin: 10px 0; }
+    .shoe-box {
+      height: 54px; background: #334155; border: 2px solid #94a3b8; border-radius: 8px;
+      color: #f8fafc; font-weight: 900; font-size: 13px; cursor: pointer;
+    }
+    .shoe-box:hover { border-color: #fde047; background: #475569; }
+    /* 색상 순서 도어락 */
+    .color-row { display: flex; gap: 10px; margin: 10px 0; }
+    .c-btn {
+      width: 54px; height: 54px; border-radius: 50%; border: 3px solid #fff;
+      cursor: pointer; font-weight: 900; color: #000; font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="top-bar">
+    <span id="ep-title">2편. 그림자 복도</span>
+    <span id="view-badge">앞쪽 복도</span>
+    <div id="noise-wrap">
+      <span>위험도</span>
+      <div id="noise-bar"><div id="noise-fill"></div></div>
+      <span id="noise-val">5%</span>
+    </div>
+  </div>
+
+  <div id="stage" class="view-front">
+    <div id="flicker"></div>
+    <div id="fx-layer"></div>
+    <div id="hotspots"></div>
+
+    <button class="turn-btn" id="turn-left" onclick="toggleView()">◀ 시점 전환</button>
+    <button class="turn-btn" id="turn-right" onclick="toggleView()">시점 전환 ▶</button>
+
+    <img id="hero" src="hero1.png" alt="주인공" onerror="this.style.display='none'" />
+
+    <div id="dialog" onclick="nextMsg()">
+      <span id="dialog-name">민재</span>
+      <span id="dialog-text">...</span>
+    </div>
+
+    <!-- 절제된 추격전 -->
+    <div id="chase">
+      <div style="font-size:19px; font-weight:900; color:#f87171;">…누군가가 다가온다.</div>
+      <div id="chase-sec">4.0</div>
+      <div id="chase-hint"></div>
+      <div class="hide-grid">
+        <button class="hide-btn" onclick="tryHide('locker')">철제 사물함 안</button>
+        <button class="hide-btn" onclick="tryHide('shoe')">신발장 뒤</button>
+        <button class="hide-btn" onclick="tryHide('broom')">청소 도구 구석</button>
+      </div>
+    </div>
+
+    <!-- 시작 화면 -->
+    <div id="start-modal" class="modal show">
+      <h1 style="margin:0; color:#93c5fd; font-size:24px;">2편. 그림자 복도</h1>
+      <p style="margin-top:8px;">
+        교실 문을 열고 나왔더니 끝이 보이지 않는 어두운 복도다.<br/>
+        <b>◀ 시점 전환 ▶</b> 버튼으로 복도의 <b>앞쪽과 뒤쪽</b>을 오가며 단서를 찾으세요.<br/>
+        단순 계산 대신 <b>논리 추리 · 회로 회전 · 물리적 상호작용</b>으로 음악실 문을 열어야 합니다.
+      </p>
+      <button class="btn" onclick="startGame()">복도 탐색 시작</button>
+    </div>
+
+    <!-- 회로 회전 퍼즐 -->
+    <div id="circuit-modal" class="modal">
+      <h3>복도 분전함 회로 연결</h3>
+      <p>가운데 <b>가로(━)</b>와 양옆 <b>꺾임/직선</b>을 돌려 왼쪽 전원(⚡)에서 오른쪽(💡)까지 한 줄로 연결하세요.</p>
+      <div class="circuit-grid" id="circuit-grid"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="checkCircuit()">전력 연결 확인</button>
+        <button class="btn btn-sub" onclick="closeModal('circuit-modal')">닫기</button>
+      </div>
+    </div>
+
+    <!-- 게시판 (신발장 논리 추리) -->
+    <div id="notice-modal" class="modal">
+      <h3>복도 게시판의 쪽지들</h3>
+      <div class="paper">
+        [실내화 분실 사건 — 4명 중 딱 1명만 거짓말을 하고 있다!]<br/>
+        • <b>A</b>: "열쇠는 2번이나 4번 칸에 있어."<br/>
+        • <b>B</b>: "1번 칸은 비어 있어."<br/>
+        • <b>C</b>: "열쇠는 3번 칸에 없어."<br/>
+        • <b>D</b>: "A의 말은 거짓말이야."<br/><br/>
+        <span style="color:#b91c1c;">※ 거짓말쟁이가 1명뿐일 때, 진짜 열쇠가 들어있는 신발장 칸을 <b>뒤쪽 복도</b>에서 찾아라!</span>
+      </div>
+      <div class="paper" style="background:#e0f2fe; border-color:#0369a1; color:#0c4a6e;">
+        [음악실 도어락 색상 메모]<br/>
+        • 순서: <b>노랑 → 파랑 → 빨강 → 초록</b> (전력이 복구된 뒤 입력 가능)
+      </div>
+      <button class="btn" onclick="closeModal('notice-modal')">닫기</button>
+    </div>
+
+    <!-- 신발장 선택 모달 -->
+    <div id="shoe-modal" class="modal">
+      <h3>나무 신발장 (1~4번 칸)</h3>
+      <p>게시판의 4명 증언을 추리해 <b>열쇠가 숨겨진 칸</b>을 누르세요.</p>
+      <div class="shoe-grid">
+        <button class="shoe-box" onclick="pickShoe(1)">1번 칸</button>
+        <button class="shoe-box" onclick="pickShoe(2)">2번 칸</button>
+        <button class="shoe-box" onclick="pickShoe(3)">3번 칸</button>
+        <button class="shoe-box" onclick="pickShoe(4)">4번 칸</button>
+      </div>
+      <button class="btn btn-sub" onclick="closeModal('shoe-modal')">닫기</button>
+    </div>
+
+    <!-- 음악실 색상 도어락 -->
+    <div id="color-modal" class="modal">
+      <h3>음악실 문 보안 패드</h3>
+      <p>게시판 메모의 색상 순서대로 4개를 눌러주세요.</p>
+      <div id="color-prog" style="font-size:13px; color:#fde047; margin-bottom:6px;">입력: (없음)</div>
+      <div class="color-row">
+        <button class="c-btn" style="background:#ef4444;" onclick="pressColor('빨강')">빨</button>
+        <button class="c-btn" style="background:#facc15;" onclick="pressColor('노랑')">노</button>
+        <button class="c-btn" style="background:#22c55e;" onclick="pressColor('초록')">초</button>
+        <button class="c-btn" style="background:#3b82f6;" onclick="pressColor('파랑')">파</button>
+      </div>
+      <button class="btn btn-sub" onclick="closeModal('color-modal')">닫기</button>
+    </div>
+
+    <!-- 게임오버 -->
+    <div id="gameover-modal" class="modal">
+      <h1 style="margin:0; color:#f87171; font-size:26px;">발각됐다.</h1>
+      <p id="go-reason" style="color:#fecaca;">어둠 속에서 발소리가 바로 뒤에서 멈췄다.</p>
+      <button class="btn" onclick="location.reload()">처음부터 다시</button>
+    </div>
+
+    <!-- 클리어 -->
+    <div id="clear-modal" class="modal">
+      <h1 style="margin:0; color:#4ade80; font-size:25px;">2편 클리어!</h1>
+      <p style="line-height:1.6;">
+        철컥— 굳게 닫혀 있던 음악실 문이 열렸다.<br/>
+        <b>3편. 멈춘 선율의 음악실</b>에서 계속됩니다!
+      </p>
+      <button class="btn" onclick="location.reload()">2편 다시하기</button>
+    </div>
+  </div>
+
+  <div id="inventory">
+    <span class="inv-label">ITEM</span>
+    <span style="font-size:12px; color:#94a3b8;">(비어 있음)</span>
+  </div>
+</div>
+
+<script>
+  const S = {
+    view: 'front', // 'front' | 'back'
+    inv: [], sel: null, flags: {}, noise: 5,
+    chase: false, timer: null, left: 4.0, safeSpot: 'locker',
+    colorSeq: [], q: [], qi: 0
+  };
+  const HERO_FACES = { normal: 'hero1.png', scared: 'hero_scared.png', happy: 'hero_happy.png' };
+
+  // 회로 퍼즐 상태 (0=가로 ━, 1=세로 ┃)
+  const circuit = [0, 1, 0, 1, 1, 1, 0, 0, 0];
+
+  function setFace(mood = 'normal') {
+    const hero = document.getElementById('hero');
+    hero.src = HERO_FACES[mood] || HERO_FACES.normal;
+    hero.classList.remove('bounce', 'shake');
+    void hero.offsetWidth;
+    if (mood === 'happy') hero.classList.add('bounce');
+    if (mood === 'scared') hero.classList.add('shake');
+  }
+  function spawnFX(emoji, x = '50%', y = '45%') {
+    const layer = document.getElementById('fx-layer');
+    const s = document.createElement('div');
+    s.className = 'fx-pop';
+    s.innerText = emoji;
+    s.style.left = x; s.style.top = y;
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
+  function shakeStage() {
+    const st = document.getElementById('stage');
+    st.classList.remove('stage-shake');
+    void st.offsetWidth;
+    st.classList.add('stage-shake');
+  }
+
+  let actx = null;
+  function beep(f, d = 0.08, t = 'triangle') {
+    if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = t; o.frequency.value = f;
+    g.gain.setValueAtTime(0.14, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  }
+
+  const HOTSPOTS = {
+    front: [
+      { l:'4%',  t:'26%', w:'18%', h:'66%', label:'철제 사물함', fn: hsLockers },
+      { l:'44%', t:'35%', w:'12%', h:'44%', label:'음악실 문', fn: hsMusicDoor },
+      { l:'62%', t:'32%', w:'11%', h:'24%', label:'게시판', fn: hsNotice },
+      { l:'68%', t:'58%', w:'6%',  h:'24%', label:'소화기', fn: hsFire },
+      { l:'80%', t:'40%', w:'12%', h:'30%', label:'분전함', fn: hsFuse }
+    ],
+    back: [
+      { l:'10%', t:'26%', w:'14%', h:'58%', label:'2-3 교실 문', fn: hsClassDoor },
+      { l:'25%', t:'38%', w:'4%',  h:'18%', label:'비상벨', fn: hsBell },
+      { l:'61%', t:'46%', w:'19%', h:'34%', label:'나무 신발장', fn: hsShoes },
+      { l:'82%', t:'52%', w:'14%', h:'36%', label:'빗자루/양동이', fn: hsBroom }
+    ]
+  };
+
+  function startGame() {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    closeModal('start-modal');
+    renderView();
+    say(["드디어 2-3 교실을 빠져나왔다.", "양옆 화살표로 복도 앞쪽과 뒤쪽을 번갈아 살펴보자."], 'normal');
+  }
+  function toggleView() {
+    if (S.chase) return;
+    S.view = S.view === 'front' ? 'back' : 'front';
+    beep(240, 0.08, 'sine');
+    renderView();
+  }
+  function renderView() {
+    const st = document.getElementById('stage');
+    st.className = S.view === 'front' ? 'view-front' : 'view-back';
+    document.getElementById('view-badge').innerText = S.view === 'front' ? '앞쪽 복도' : '뒤쪽 복도';
+    const box = document.getElementById('hotspots');
+    box.innerHTML = '';
+    HOTSPOTS[S.view].forEach(h => {
+      const d = document.createElement('div');
+      d.className = 'hotspot';
+      d.style.cssText = `left:${h.l};top:${h.t};width:${h.w};height:${h.h};`;
+      d.innerHTML = `<span class="hs-tag">${h.label}</span>`;
+      d.onclick = () => { if (!S.chase) { beep(340, 0.05); h.fn(); } };
+      box.appendChild(d);
+    });
+  }
+
+  function say(lines, mood = 'normal') {
+    setFace(mood);
+    S.q = Array.isArray(lines) ? lines : [lines]; S.qi = 0;
+    document.getElementById('dialog-text').innerText = S.q[0];
+  }
+  function nextMsg() {
+    if (S.q.length <= 1) return;
+    S.qi = (S.qi + 1) % S.q.length;
+    document.getElementById('dialog-text').innerText = S.q[S.qi];
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  // 인벤토리
+  function addItem(id, name) {
+    if (S.inv.some(i => i.id === id)) return;
+    S.inv.push({ id, name }); beep(560, 0.14); renderInv();
+  }
+  function removeItem(id) {
+    S.inv = S.inv.filter(i => i.id !== id);
+    if (S.sel === id) S.sel = null;
+    renderInv();
+  }
+  function renderInv() {
+    const el = document.getElementById('inventory');
+    el.innerHTML = '<span class="inv-label">ITEM</span>';
+    if (!S.inv.length) { el.innerHTML += '<span style="font-size:12px;color:#94a3b8;">(비어 있음)</span>'; return; }
+    S.inv.forEach(it => {
+      const b = document.createElement('button');
+      b.className = 'item' + (S.sel === it.id ? ' active' : '');
+      b.innerText = it.name;
+      b.onclick = () => pickItem(it.id);
+      el.appendChild(b);
+    });
+  }
+  function pickItem(id) {
+    beep(420, 0.05);
+    S.sel = (S.sel === id) ? null : id;
+    if (id === 'broom' && S.sel === 'broom') {
+      say("낡은 빗자루다. 좁은 틈 밑에 숨겨진 걸 쓸어낼 수 있을 것 같다.", 'normal');
+    }
+    renderInv();
+  }
+
+  // 위험도 & 추격전
+  function addNoise(n) {
+    S.noise = Math.min(100, S.noise + n);
+    document.getElementById('noise-fill').style.width = S.noise + '%';
+    document.getElementById('noise-fill').style.background = S.noise >= 70 ? '#ef4444' : '#38bdf8';
+    document.getElementById('noise-val').innerText = S.noise + '%';
+    if (S.noise >= 100) startChase();
+  }
+  function startChase() {
+    if (S.chase) return;
+    S.chase = true; S.left = 4.0;
+    const spots = [
+      { msg: "복도 끝 어둠에서 발소리가 울린다. 문 근처는 위험하다.", safe: 'locker' },
+      { msg: "창가 쪽에서 그림자가 스쳤다. 반대쪽 구석에 몸을 숨기자.", safe: 'broom' },
+      { msg: "천장 위에서 삐걱거리는 소리가 들린다. 나무로 가려진 곳으로.", safe: 'shoe' }
+    ];
+    const p = spots[Math.floor(Math.random() * spots.length)];
+    S.safeSpot = p.safe;
+    document.getElementById('chase-hint').innerText = p.msg;
+    setFace('scared');
+    document.getElementById('chase').style.display = 'flex';
+    beep(80, 0.5, 'sawtooth');
+    S.timer = setInterval(() => {
+      S.left -= 0.1;
+      document.getElementById('chase-sec').innerText = Math.max(0, S.left).toFixed(1);
+      if (S.left <= 0) gameOver("시간 안에 숨지 못했다.");
+    }, 100);
+  }
+  function tryHide(spot) {
+    clearInterval(S.timer); S.chase = false;
+    document.getElementById('chase').style.display = 'none';
+    if (spot === S.safeSpot) {
+      S.noise = 15;
+      document.getElementById('noise-fill').style.width = '15%';
+      document.getElementById('noise-val').innerText = '15%';
+      say("숨을 참고 기다리니 발소리가 멀어졌다….", 'happy');
+    } else {
+      gameOver("잘못된 곳에 숨어 발각됐다.");
+    }
+  }
+  function gameOver(reason) {
+    clearInterval(S.timer); S.chase = false;
+    document.getElementById('chase').style.display = 'none';
+    document.getElementById('go-reason').innerText = reason;
+    document.getElementById('gameover-modal').classList.add('show');
+    beep(55, 0.7, 'sawtooth');
+  }
+
+  // --- 앞쪽 복도 상호작용 ---
+  function hsLockers() {
+    shakeStage();
+    spawnFX('💥', '14%', '48%');
+    addNoise(14);
+    say("사물함이 꽉 잠겨서 덜컹거린다. 자꾸 흔들면 소리가 너무 크다.", 'scared');
+  }
+  function hsNotice() {
+    document.getElementById('notice-modal').classList.add('show');
+  }
+  function hsFire() {
+    shakeStage();
+    spawnFX('💨', '70%', '60%');
+    addNoise(22);
+    if (!S.flags.fireChecked) {
+      S.flags.fireChecked = true;
+      say("푸쉬이익— 소화기에서 흰 거품이 살짝 뿜어져 나왔다! 바닥이 미끄럽다.", 'scared');
+    } else {
+      say("이제 더 누르면 앞이 안 보일 것 같다!", 'scared');
+    }
+  }
+  function hsFuse() {
+    if (S.flags.powerOn) { say("회로가 정상 연결되어 전력이 들어오고 있다.", 'happy'); return; }
+    renderCircuit();
+    document.getElementById('circuit-modal').classList.add('show');
+  }
+  function renderCircuit() {
+    const g = document.getElementById('circuit-grid');
+    g.innerHTML = '';
+    circuit.forEach((v, i) => {
+      const b = document.createElement('button');
+      b.className = 'c-cell';
+      b.innerText = v === 0 ? '━' : '┃';
+      b.onclick = () => {
+        circuit[i] = v === 0 ? 1 : 0;
+        beep(380, 0.04);
+        renderCircuit();
+      };
+      g.appendChild(b);
+    });
+  }
+  function checkCircuit() {
+    // 가운데 줄(인덱스 3, 4, 5)이 모두 가로(━, 0)면 전력 복구!
+    if (circuit[3] === 0 && circuit[4] === 0 && circuit[5] === 0) {
+      S.flags.powerOn = true;
+      closeModal('circuit-modal');
+      spawnFX('⚡', '85%', '50%');
+      say("우웅— 복도 전력이 복구됐다! 음악실 문 패드가 깜빡이기 시작했다.", 'happy');
+    } else {
+      closeModal('circuit-modal');
+      shakeStage();
+      addNoise(20);
+      say("찌릿— 전기가 연결되지 않았다. 가운데 줄을 한 줄로 이어보자.", 'scared');
+    }
+  }
+  function hsMusicDoor() {
+    if (!S.flags.powerOn) {
+      say("음악실 문 패드의 전원이 꺼져 있다. 분전함 회로를 먼저 연결하자.", 'normal');
+      return;
+    }
+    if (!S.inv.some(i => i.id === 'music_key') && !S.flags.keyInserted) {
+      say("열쇠 구멍이 비어 있다. 뒤쪽 복도 신발장에서 음악실 열쇠를 찾아야 해.", 'normal');
+      return;
+    }
+    if (S.sel === 'music_key') {
+      S.flags.keyInserted = true;
+      removeItem('music_key');
+      say("철컥! 열쇠를 꽂아 돌렸다. 이제 색상 보안 패드만 풀면 된다!", 'happy');
+      return;
+    }
+    if (S.flags.keyInserted) {
+      S.colorSeq = [];
+      document.getElementById('color-prog').innerText = '입력: (없음)';
+      document.getElementById('color-modal').classList.add('show');
+    } else {
+      say("인벤토리에서 [음악실 열쇠]를 선택해 문에 먼저 꽂자.", 'normal');
+    }
+  }
+  function pressColor(c) {
+    beep(420, 0.06);
+    S.colorSeq.push(c);
+    document.getElementById('color-prog').innerText = '입력: ' + S.colorSeq.join(' → ');
+    if (S.colorSeq.length === 4) {
+      if (S.colorSeq.join('-') === '노랑-파랑-빨강-초록') {
+        closeModal('color-modal');
+        beep(740, 0.35);
+        setFace('happy');
+        document.getElementById('clear-modal').classList.add('show');
+      } else {
+        closeModal('color-modal');
+        addNoise(30);
+        say("삐빅— 색상 순서가 틀렸다! 게시판 메모를 다시 보자.", 'scared');
+      }
+    }
+  }
+
+  // --- 뒤쪽 복도 상호작용 ---
+  function hsClassDoor() {
+    say("2-3 교실 문은 밖에서 다시 잠겨버렸다. 돌아갈 수 없다.", 'normal');
+  }
+  function hsBell() {
+    shakeStage();
+    spawnFX('🔔', '27%', '46%');
+    addNoise(40);
+    say("따르르릉—!! 비상벨을 실수로 눌러버렸다! …어딘가에서 발소리가 빨라진다.", 'scared');
+  }
+  function hsBroom() {
+    if (!S.flags.gotBroom) {
+      S.flags.gotBroom = true;
+      addItem('broom', '🧹 빗자루');
+      spawnFX('✨', '86%', '68%');
+      say("구석에서 [빗자루]를 챙겼다! 좁은 신발장 밑을 쓸어볼 수 있겠다.", 'happy');
+    } else {
+      say("양동이 안에는 오래된 물만 고여 있다.", 'normal');
+    }
+  }
+  function hsShoes() {
+    if (S.flags.gotMusicKey) { say("신발장은 이미 다 확인했다.", 'normal'); return; }
+    if (S.sel !== 'broom' && !S.flags.swept) {
+      say("신발장 아래 틈에 무언가 반짝이는데 손이 안 닿는다. 쓸어낼 도구가 필요해.", 'normal');
+      return;
+    }
+    if (S.sel === 'broom' && !S.flags.swept) {
+      S.flags.swept = true;
+      spawnFX('💨', '70%', '72%');
+      say("슥슥— 빗자루로 먼지를 쓸어내자 신발장 칸들이 드러났다!", 'happy');
+    }
+    document.getElementById('shoe-modal').classList.add('show');
+  }
+  function pickShoe(n) {
+    closeModal('shoe-modal');
+    // 논리 추리 정답: 3번 칸
+    if (n === 3) {
+      S.flags.gotMusicKey = true;
+      addItem('music_key', '🗝️ 음악실 열쇠');
+      spawnFX('🗝️', '70%', '62%');
+      say("찾았다! 3번 칸 실내화 밑에 [음악실 열쇠]가 숨겨져 있었다!", 'happy');
+    } else {
+      addNoise(25);
+      say("빈 실내화뿐이다…. 게시판 4명의 증언 중 누가 거짓말인지 다시 따져보자.", 'scared');
+    }
+  }
+</script>
+</body>
+</html>
